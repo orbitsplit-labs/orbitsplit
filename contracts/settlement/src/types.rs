@@ -21,8 +21,17 @@ pub struct Expense {
     pub payer: Address,
     pub total_amount: i128,
     pub participants: Vec<Address>,
+    pub shares: Vec<i128>,
     pub description: String,
     pub created_at: u64,
+}
+
+/// Net balance for a single group member in the group's settlement token.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MemberBalance {
+    pub member: Address,
+    pub net_balance: i128,
 }
 
 /// Payment rail used to settle a group debt.

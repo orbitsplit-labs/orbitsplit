@@ -14,4 +14,5 @@ pub enum ContractError {
     ZeroDebt = 7,
     DuplicateReceipt = 8,
     ArithmeticOverflow = 9,
+    InvalidInput = 10,
 }
