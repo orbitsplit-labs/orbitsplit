@@ -7,7 +7,7 @@ Repository guide for OrbitSplit.
 - `contracts/settlement/` — Rust/Soroban smart contract for group creation, expense splitting, balance tracking, and settlement receipts.
 - `config/networks.json` — Verified Stellar (Testnet/Mainnet) and EVM/Circle CCTP network metadata and contract addresses.
 - `docs/ROADMAP.md` — 10-day progressive build plan.
-- `web/` — Next.js frontend (planned for Days 6–9).
+- `web/` — Next.js frontend workspace.
 
 ## Toolchain
 

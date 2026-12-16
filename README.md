@@ -20,15 +20,20 @@ OrbitSplit lets distributed teams, DAOs, and travel groups split shared expenses
 4. **Wallets**
    Supports **Varial** (formerly Freighter) and **MetaMask** (both Stellar native and EVM).
 
-## Current Status (Day 1 of 10)
+## Feature Checklist
 
-- [x] Repository structure, environment template, and 10-day roadmap
-- [x] Soroban `settlement` contract workspace and core domain types (`Group`, `Expense`, `SettlementReceipt`, `ContractError`)
-- [x] Stellar & Circle CCTP network registry (`config/networks.json`)
-- [ ] Group & expense recording, balance netting, and settlement instructions (Days 2–4)
-- [ ] Testnet deployment & TypeScript bindings (Day 5)
-- [ ] Next.js frontend, wallet integration, Soroswap routing, and Circle CCTP flow (Days 6–9)
-- [ ] End-to-end testnet verification & submission polish (Day 10)
+### Core Smart Contract
+- [x] Soroban workspace, domain types (`Group`, `Expense`, `SettlementReceipt`), and network registry (`config/networks.json`)
+- [ ] Group creation, member management, and equal/custom expense splitting
+- [ ] Deterministic debt-netting queries and settlement execution (`StellarDirect`, `StellarSwap`, `CircleCctp`)
+- [ ] Testnet deployment & TypeScript client bindings
+
+### Web Application & Settlement Rails
+- [ ] Next.js frontend with Varial + MetaMask (Stellar & EVM) wallet support
+- [ ] Group, expense, and net-debt simplification UI
+- [ ] Stellar multi-asset swap settlement via Soroswap Aggregator (Curve, Sushi, Soroswap, SDEX)
+- [ ] EVM -> Stellar cross-chain settlement via Circle CCTP (Base Sepolia -> Stellar Domain 27)
+- [ ] End-to-end Testnet verification & live transaction hashes
 
 ## How to Run
 

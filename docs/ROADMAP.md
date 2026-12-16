@@ -1,14 +1,28 @@
-# OrbitSplit 10-Day Build Roadmap
+# OrbitSplit Roadmap
 
-This project is built progressively over 10 days with clean, logical milestones.
+OrbitSplit is organized into five progressive feature phases.
 
-- **Day 1:** Repository setup, documentation, Soroban workspace & core domain types, network/CCTP registry.
-- **Day 2:** Group creation, member management, and equal/custom expense recording with balance updates.
-- **Day 3:** Deterministic debt-netting queries and direct Stellar token settlement (`SettlementSource::StellarDirect`).
-- **Day 4:** Swap-settled and cross-chain receipt recording (`StellarSwap`, `CircleCctp`), replay protection (`UsedExternalRef`), and edge-case tests.
-- **Day 5:** Stellar Testnet deployment script, contract initialization, live verification transactions, and TypeScript bindings generation.
-- **Day 6:** Next.js frontend scaffold, layout, and Varial + MetaMask (Stellar & EVM) wallet connection.
-- **Day 7:** Group creation, expense logging, and net-debt simplification UI wired to the deployed Testnet contract.
-- **Day 8:** Stellar multi-asset settlement flow via Soroswap Aggregator (Curve/Sushi/Soroswap/SDEX) with slippage controls.
-- **Day 9:** Cross-chain EVM -> Stellar settlement flow via Circle CCTP (Base Sepolia -> Stellar Domain 27) with Iris attestation polling.
-- **Day 10:** End-to-end Testnet dry run, live tx hashes in `README.md`, and final code/documentation polish.
+## Phase 1: Core Soroban Settlement Contract
+- Repository structure, environment template, and Stellar/Circle CCTP network registry (`config/networks.json`)
+- Soroban workspace and core domain types (`Group`, `Expense`, `SettlementReceipt`, `ContractError`)
+- Group creation, member management, and equal/custom expense splitting with net-balance accounting
+- Deterministic debt-netting queries, direct Stellar settlement (`StellarDirect`), swap/CCTP receipt recording (`StellarSwap`, `CircleCctp`), and replay protection
+
+## Phase 2: Testnet Deployment & Typed Client Bindings
+- Stellar Testnet deployment script and contract initialization
+- Live Testnet verification transactions
+- Generated TypeScript contract bindings for the web app
+
+## Phase 3: Web App & Wallet Integration
+- Next.js frontend scaffold and core navigation
+- Varial (formerly Freighter) and MetaMask (Stellar native + EVM) wallet connections
+- Group creation, expense logging, and net-debt simplification UI wired to the Testnet contract
+
+## Phase 4: Multi-Asset Swaps & Cross-Chain Settlement
+- Stellar multi-asset settlement via Soroswap Aggregator (Curve, Sushi, Soroswap, SDEX) with slippage bounds
+- Cross-chain EVM -> Stellar settlement via Circle CCTP (Base Sepolia -> Stellar Domain 27) with Iris attestation polling
+
+## Phase 5: End-to-End Verification & Polish
+- Full Testnet dry run across all settlement rails
+- Verified contract IDs and live transaction hashes documented in `README.md`
+- Final code quality and documentation review
