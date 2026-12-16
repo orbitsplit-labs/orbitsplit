@@ -1,7 +1,7 @@
 use soroban_sdk::{Address, Env};
 
 use crate::errors::ContractError;
-use crate::types::{DataKey, Group};
+use crate::types::{DataKey, Expense, Group};
 
 /// ~1 day of ledgers at ~5s/ledger.
 pub const INSTANCE_BUMP_THRESHOLD: u32 = 17_280;
@@ -72,4 +72,41 @@ pub fn set_balance(env: &Env, group_id: u64, member: &Address, amount: i128) {
     let key = DataKey::Balance(group_id, member.clone());
     env.storage().persistent().set(&key, &amount);
     bump_persistent(env, &key);
+}
+
+/// Returns the total number of expenses recorded in a group.
+pub fn get_expense_count(env: &Env, group_id: u64) -> u64 {
+    let key = DataKey::ExpenseCount(group_id);
+    env.storage().persistent().get(&key).unwrap_or(0)
+}
+
+/// Increments and returns the next expense ID for a group (1-indexed).
+pub fn next_expense_id(env: &Env, group_id: u64) -> Result<u64, ContractError> {
+    let key = DataKey::ExpenseCount(group_id);
+    let current: u64 = env.storage().persistent().get(&key).unwrap_or(0);
+    let next = current
+        .checked_add(1)
+        .ok_or(ContractError::ArithmeticOverflow)?;
+    env.storage().persistent().set(&key, &next);
+    bump_persistent(env, &key);
+    Ok(next)
+}
+
+/// Persists an expense in persistent storage and extends its TTL.
+pub fn save_expense(env: &Env, expense: &Expense) {
+    let key = DataKey::Expense(expense.group_id, expense.id);
+    env.storage().persistent().set(&key, expense);
+    bump_persistent(env, &key);
+}
+
+/// Loads an expense by group ID and expense ID.
+pub fn load_expense(env: &Env, group_id: u64, expense_id: u64) -> Result<Expense, ContractError> {
+    let key = DataKey::Expense(group_id, expense_id);
+    let expense = env
+        .storage()
+        .persistent()
+        .get(&key)
+        .ok_or(ContractError::GroupNotFound)?;
+    bump_persistent(env, &key);
+    Ok(expense)
 }

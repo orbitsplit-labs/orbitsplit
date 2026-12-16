@@ -24,7 +24,7 @@ OrbitSplit lets distributed teams, DAOs, and travel groups split shared expenses
 
 ### Core Smart Contract
 - [x] Soroban workspace, domain types (`Group`, `Expense`, `SettlementReceipt`), and network registry (`config/networks.json`)
-- [ ] Group creation, member management, and equal/custom expense splitting
+- [x] Group creation, member management, and equal/custom expense splitting
 - [ ] Deterministic debt-netting queries and settlement execution (`StellarDirect`, `StellarSwap`, `CircleCctp`)
 - [ ] Testnet deployment & TypeScript client bindings
 
