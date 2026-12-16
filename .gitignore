@@ -1,0 +1,23 @@
+# Rust / Soroban
+target/
+**/*.rs.bk
+
+# Node / Frontend
+node_modules/
+.next/
+dist/
+.turbo/
+out/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+.stellar/
+
+# OS & Editor
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
