@@ -1,7 +1,7 @@
 use soroban_sdk::{Address, Env};
 
 use crate::errors::ContractError;
-use crate::types::{DataKey, Expense, Group};
+use crate::types::{DataKey, Expense, Group, SettlementReceipt};
 
 /// ~1 day of ledgers at ~5s/ledger.
 pub const INSTANCE_BUMP_THRESHOLD: u32 = 17_280;
@@ -109,4 +109,58 @@ pub fn load_expense(env: &Env, group_id: u64, expense_id: u64) -> Result<Expense
         .ok_or(ContractError::GroupNotFound)?;
     bump_persistent(env, &key);
     Ok(expense)
+}
+
+/// Returns the total number of settlement receipts recorded in a group.
+pub fn get_receipt_count(env: &Env, group_id: u64) -> u64 {
+    let key = DataKey::ReceiptCount(group_id);
+    env.storage().persistent().get(&key).unwrap_or(0)
+}
+
+/// Increments and returns the next settlement receipt ID for a group (1-indexed).
+pub fn next_receipt_id(env: &Env, group_id: u64) -> Result<u64, ContractError> {
+    let key = DataKey::ReceiptCount(group_id);
+    let current: u64 = env.storage().persistent().get(&key).unwrap_or(0);
+    let next = current
+        .checked_add(1)
+        .ok_or(ContractError::ArithmeticOverflow)?;
+    env.storage().persistent().set(&key, &next);
+    bump_persistent(env, &key);
+    Ok(next)
+}
+
+/// Persists a settlement receipt in persistent storage and extends its TTL.
+pub fn save_receipt(env: &Env, receipt: &SettlementReceipt) {
+    let key = DataKey::Receipt(receipt.group_id, receipt.id);
+    env.storage().persistent().set(&key, receipt);
+    bump_persistent(env, &key);
+}
+
+/// Loads a settlement receipt by group ID and receipt ID.
+pub fn load_receipt(
+    env: &Env,
+    group_id: u64,
+    receipt_id: u64,
+) -> Result<SettlementReceipt, ContractError> {
+    let key = DataKey::Receipt(group_id, receipt_id);
+    let receipt = env
+        .storage()
+        .persistent()
+        .get(&key)
+        .ok_or(ContractError::GroupNotFound)?;
+    bump_persistent(env, &key);
+    Ok(receipt)
+}
+
+/// Checks whether an external settlement reference has already been recorded.
+pub fn is_external_ref_used(env: &Env, external_ref: &soroban_sdk::String) -> bool {
+    let key = DataKey::UsedExternalRef(external_ref.clone());
+    env.storage().persistent().get(&key).unwrap_or(false)
+}
+
+/// Marks an external settlement reference as used to prevent replay attacks.
+pub fn mark_external_ref_used(env: &Env, external_ref: &soroban_sdk::String) {
+    let key = DataKey::UsedExternalRef(external_ref.clone());
+    env.storage().persistent().set(&key, &true);
+    bump_persistent(env, &key);
 }

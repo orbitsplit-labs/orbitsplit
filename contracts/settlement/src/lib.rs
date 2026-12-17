@@ -5,9 +5,11 @@ mod storage;
 mod types;
 
 pub use errors::ContractError;
-pub use types::{DataKey, Expense, Group, MemberBalance, SettlementReceipt, SettlementSource};
+pub use types::{
+    DataKey, DebtTransfer, Expense, Group, MemberBalance, SettlementReceipt, SettlementSource,
+};
 
-use soroban_sdk::{contract, contractevent, contractimpl, vec, Address, Env, String, Vec};
+use soroban_sdk::{contract, contractevent, contractimpl, token, vec, Address, Env, String, Vec};
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -36,6 +38,19 @@ pub struct ExpenseRecorded {
     pub expense_id: u64,
     pub payer: Address,
     pub total_amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SettlementRecorded {
+    #[topic]
+    pub group_id: u64,
+    #[topic]
+    pub receipt_id: u64,
+    pub debtor: Address,
+    pub creditor: Address,
+    pub amount: i128,
+    pub source: SettlementSource,
 }
 
 /// Core settlement contract for OrbitSplit group expenses.
@@ -241,6 +256,154 @@ impl SettlementContract {
         let _ = storage::load_group(&env, group_id)?;
         Ok(storage::get_expense_count(&env, group_id))
     }
+
+    /// Computes a deterministic list of transfers that settle all net balances in a group.
+    pub fn get_settlement_plan(
+        env: Env,
+        group_id: u64,
+    ) -> Result<Vec<DebtTransfer>, ContractError> {
+        let group = storage::load_group(&env, group_id)?;
+
+        let mut debtors: Vec<(Address, i128)> = Vec::new(&env);
+        let mut creditors: Vec<(Address, i128)> = Vec::new(&env);
+
+        for member in group.members.iter() {
+            let bal = storage::get_balance(&env, group_id, &member);
+            if bal < 0 {
+                let owed = bal
+                    .checked_neg()
+                    .ok_or(ContractError::ArithmeticOverflow)?;
+                debtors.push_back((member, owed));
+            } else if bal > 0 {
+                creditors.push_back((member, bal));
+            }
+        }
+
+        // Stable descending sort by amount keeps matching deterministic in member order on ties.
+        sort_entries_desc(&mut debtors);
+        sort_entries_desc(&mut creditors);
+
+        let mut plan: Vec<DebtTransfer> = Vec::new(&env);
+        let mut d_idx: u32 = 0;
+        let mut c_idx: u32 = 0;
+
+        while d_idx < debtors.len() && c_idx < creditors.len() {
+            let (debtor, mut owed) = debtors.get(d_idx).unwrap();
+            let (creditor, mut credit) = creditors.get(c_idx).unwrap();
+
+            let transfer_amount = if owed < credit { owed } else { credit };
+            plan.push_back(DebtTransfer {
+                debtor: debtor.clone(),
+                creditor: creditor.clone(),
+                amount: transfer_amount,
+            });
+
+            owed -= transfer_amount;
+            credit -= transfer_amount;
+
+            if owed == 0 {
+                d_idx += 1;
+            } else {
+                debtors.set(d_idx, (debtor, owed));
+            }
+
+            if credit == 0 {
+                c_idx += 1;
+            } else {
+                creditors.set(c_idx, (creditor, credit));
+            }
+        }
+
+        Ok(plan)
+    }
+
+    /// Settles a debt directly on Stellar by transferring `group.settlement_token` from `debtor`
+    /// to `creditor` and recording a `StellarDirect` receipt.
+    pub fn settle_direct(
+        env: Env,
+        debtor: Address,
+        group_id: u64,
+        creditor: Address,
+        amount: i128,
+    ) -> Result<u64, ContractError> {
+        debtor.require_auth();
+        storage::bump_instance(&env);
+
+        let group = validate_settlement_parties(&env, group_id, &debtor, &creditor, amount)?;
+
+        let token_client = token::Client::new(&env, &group.settlement_token);
+        token_client.transfer(&debtor, &creditor, &amount);
+
+        apply_settlement(
+            &env,
+            group_id,
+            debtor,
+            creditor,
+            amount,
+            SettlementSource::StellarDirect,
+            String::from_str(&env, ""),
+        )
+    }
+
+    /// Records an external settlement completed via `StellarSwap` or `CircleCctp` with
+    /// replay protection on `external_ref`.
+    pub fn record_settlement_receipt(
+        env: Env,
+        caller: Address,
+        group_id: u64,
+        debtor: Address,
+        creditor: Address,
+        amount: i128,
+        source: SettlementSource,
+        external_ref: String,
+    ) -> Result<u64, ContractError> {
+        caller.require_auth();
+        storage::bump_instance(&env);
+
+        if source == SettlementSource::StellarDirect || external_ref.is_empty() {
+            return Err(ContractError::InvalidInput);
+        }
+        if storage::is_external_ref_used(&env, &external_ref) {
+            return Err(ContractError::DuplicateReceipt);
+        }
+
+        let group = validate_settlement_parties(&env, group_id, &debtor, &creditor, amount)?;
+        if caller != debtor && caller != group.creator {
+            return Err(ContractError::NotAuthorized);
+        }
+
+        storage::mark_external_ref_used(&env, &external_ref);
+
+        apply_settlement(
+            &env,
+            group_id,
+            debtor,
+            creditor,
+            amount,
+            source,
+            external_ref,
+        )
+    }
+
+    /// Returns a settlement receipt by group ID and receipt ID.
+    pub fn get_receipt(
+        env: Env,
+        group_id: u64,
+        receipt_id: u64,
+    ) -> Result<SettlementReceipt, ContractError> {
+        storage::load_receipt(&env, group_id, receipt_id)
+    }
+
+    /// Returns the total number of settlement receipts recorded in a group.
+    pub fn get_receipt_count(env: Env, group_id: u64) -> Result<u64, ContractError> {
+        let _ = storage::load_group(&env, group_id)?;
+        Ok(storage::get_receipt_count(&env, group_id))
+    }
+
+    /// Returns whether an external settlement reference has already been recorded.
+    pub fn is_external_ref_used(env: Env, external_ref: String) -> bool {
+        storage::is_external_ref_used(&env, &external_ref)
+    }
 }
 
 fn validate_expense_inputs(
@@ -333,6 +496,103 @@ fn contains_address(list: &Vec<Address>, target: &Address) -> bool {
         }
     }
     false
+}
+
+fn sort_entries_desc(entries: &mut Vec<(Address, i128)>) {
+    let len = entries.len();
+    for i in 1..len {
+        let current = entries.get(i).unwrap();
+        let mut j = i;
+        while j > 0 {
+            let prev = entries.get(j - 1).unwrap();
+            if prev.1 >= current.1 {
+                break;
+            }
+            entries.set(j, prev);
+            j -= 1;
+        }
+        entries.set(j, current);
+    }
+}
+
+fn validate_settlement_parties(
+    env: &Env,
+    group_id: u64,
+    debtor: &Address,
+    creditor: &Address,
+    amount: i128,
+) -> Result<Group, ContractError> {
+    if amount <= 0 {
+        return Err(ContractError::InvalidAmount);
+    }
+    if debtor == creditor {
+        return Err(ContractError::InvalidInput);
+    }
+
+    let group = storage::load_group(env, group_id)?;
+    if !contains_address(&group.members, debtor) || !contains_address(&group.members, creditor) {
+        return Err(ContractError::NotMember);
+    }
+
+    let debtor_bal = storage::get_balance(env, group_id, debtor);
+    let creditor_bal = storage::get_balance(env, group_id, creditor);
+    if debtor_bal >= 0 || creditor_bal <= 0 {
+        return Err(ContractError::ZeroDebt);
+    }
+
+    let debtor_owes = debtor_bal
+        .checked_neg()
+        .ok_or(ContractError::ArithmeticOverflow)?;
+    if amount > debtor_owes || amount > creditor_bal {
+        return Err(ContractError::InvalidAmount);
+    }
+
+    Ok(group)
+}
+
+fn apply_settlement(
+    env: &Env,
+    group_id: u64,
+    debtor: Address,
+    creditor: Address,
+    amount: i128,
+    source: SettlementSource,
+    external_ref: String,
+) -> Result<u64, ContractError> {
+    let debtor_bal = storage::get_balance(env, group_id, &debtor)
+        .checked_add(amount)
+        .ok_or(ContractError::ArithmeticOverflow)?;
+    let creditor_bal = storage::get_balance(env, group_id, &creditor)
+        .checked_sub(amount)
+        .ok_or(ContractError::ArithmeticOverflow)?;
+
+    storage::set_balance(env, group_id, &debtor, debtor_bal);
+    storage::set_balance(env, group_id, &creditor, creditor_bal);
+
+    let receipt_id = storage::next_receipt_id(env, group_id)?;
+    let receipt = SettlementReceipt {
+        id: receipt_id,
+        group_id,
+        debtor: debtor.clone(),
+        creditor: creditor.clone(),
+        amount,
+        source,
+        external_ref,
+        settled_at: env.ledger().timestamp(),
+    };
+    storage::save_receipt(env, &receipt);
+
+    SettlementRecorded {
+        group_id,
+        receipt_id,
+        debtor,
+        creditor,
+        amount,
+        source,
+    }
+    .publish(env);
+
+    Ok(receipt_id)
 }
 
 #[cfg(test)]
@@ -625,6 +885,250 @@ mod test {
                 &String::from_str(&env, "Bad"),
             ),
             Err(Ok(ContractError::InvalidAmount))
+        );
+    }
+
+    #[test]
+    fn test_deterministic_settlement_plan() {
+        let (env, client) = setup();
+        let alice = Address::generate(&env);
+        let bob = Address::generate(&env);
+        let carol = Address::generate(&env);
+        let usdc = Address::generate(&env);
+
+        let group_id = client.create_group(
+            &alice,
+            &String::from_str(&env, "Summit"),
+            &usdc,
+            &vec![&env, bob.clone(), carol.clone()],
+        );
+
+        // Alice pays 90 split equally across Alice, Bob, Carol -> Alice +60, Bob -30, Carol -30
+        client.record_expense(
+            &alice,
+            &group_id,
+            &90,
+            &vec![&env, alice.clone(), bob.clone(), carol.clone()],
+            &String::from_str(&env, "Hotel"),
+        );
+
+        // Bob pays 30 for Carol only -> Alice +60, Bob 0, Carol -60
+        client.record_expense(
+            &bob,
+            &group_id,
+            &30,
+            &vec![&env, carol.clone()],
+            &String::from_str(&env, "Taxi"),
+        );
+
+        let plan = client.get_settlement_plan(&group_id);
+        assert_eq!(plan.len(), 1);
+        assert_eq!(
+            plan.get(0).unwrap(),
+            DebtTransfer {
+                debtor: carol,
+                creditor: alice,
+                amount: 60,
+            }
+        );
+    }
+
+    #[test]
+    fn test_settle_direct_transfers_tokens_and_records_receipt() {
+        let (env, client) = setup();
+        let alice = Address::generate(&env);
+        let bob = Address::generate(&env);
+        let admin = Address::generate(&env);
+
+        let sac = env.register_stellar_asset_contract_v2(admin);
+        let token_id = sac.address();
+        let stellar_asset = token::StellarAssetClient::new(&env, &token_id);
+        let token_client = token::Client::new(&env, &token_id);
+        stellar_asset.mint(&bob, &500);
+
+        let group_id = client.create_group(
+            &alice,
+            &String::from_str(&env, "Dinner"),
+            &token_id,
+            &vec![&env, bob.clone()],
+        );
+
+        client.record_expense(
+            &alice,
+            &group_id,
+            &200,
+            &vec![&env, alice.clone(), bob.clone()],
+            &String::from_str(&env, "Steakhouse"),
+        );
+
+        let receipt_id = client.settle_direct(&bob, &group_id, &alice, &100);
+        assert_eq!(receipt_id, 1);
+        assert_eq!(client.get_receipt_count(&group_id), 1);
+
+        assert_eq!(token_client.balance(&bob), 400);
+        assert_eq!(token_client.balance(&alice), 100);
+        assert_eq!(client.get_balance(&group_id, &alice), 0);
+        assert_eq!(client.get_balance(&group_id, &bob), 0);
+        assert_eq!(client.get_settlement_plan(&group_id).len(), 0);
+
+        let receipt = client.get_receipt(&group_id, &receipt_id);
+        assert_eq!(receipt.source, SettlementSource::StellarDirect);
+        assert_eq!(receipt.amount, 100);
+        assert_eq!(receipt.debtor, bob);
+        assert_eq!(receipt.creditor, alice);
+    }
+
+    #[test]
+    fn test_record_swap_and_cctp_receipts_with_replay_protection() {
+        let (env, client) = setup();
+        let alice = Address::generate(&env);
+        let bob = Address::generate(&env);
+        let carol = Address::generate(&env);
+        let usdc = Address::generate(&env);
+
+        let group_id = client.create_group(
+            &alice,
+            &String::from_str(&env, "Cross-Chain Trip"),
+            &usdc,
+            &vec![&env, bob.clone(), carol.clone()],
+        );
+
+        client.record_expense(
+            &alice,
+            &group_id,
+            &300,
+            &vec![&env, alice.clone(), bob.clone(), carol.clone()],
+            &String::from_str(&env, "Airbnb"),
+        );
+
+        let swap_ref = String::from_str(&env, "soroswap:tx:abc123");
+        let r1 = client.record_settlement_receipt(
+            &bob,
+            &group_id,
+            &bob,
+            &alice,
+            &100,
+            &SettlementSource::StellarSwap,
+            &swap_ref,
+        );
+        assert_eq!(r1, 1);
+        assert!(client.is_external_ref_used(&swap_ref));
+
+        // Replaying the same external_ref must fail with DuplicateReceipt
+        assert_eq!(
+            client.try_record_settlement_receipt(
+                &bob,
+                &group_id,
+                &bob,
+                &alice,
+                &100,
+                &SettlementSource::StellarSwap,
+                &swap_ref,
+            ),
+            Err(Ok(ContractError::DuplicateReceipt))
+        );
+
+        let cctp_ref = String::from_str(&env, "cctp:base-sepolia:nonce:42");
+        let r2 = client.record_settlement_receipt(
+            &alice,
+            &group_id,
+            &carol,
+            &alice,
+            &100,
+            &SettlementSource::CircleCctp,
+            &cctp_ref,
+        );
+        assert_eq!(r2, 2);
+
+        let receipt2 = client.get_receipt(&group_id, &r2);
+        assert_eq!(receipt2.source, SettlementSource::CircleCctp);
+        assert_eq!(receipt2.external_ref, cctp_ref);
+        assert_eq!(client.get_balance(&group_id, &alice), 0);
+        assert_eq!(client.get_balance(&group_id, &bob), 0);
+        assert_eq!(client.get_balance(&group_id, &carol), 0);
+    }
+
+    #[test]
+    fn test_settlement_validation_errors() {
+        let (env, client) = setup();
+        let alice = Address::generate(&env);
+        let bob = Address::generate(&env);
+        let stranger = Address::generate(&env);
+        let usdc = Address::generate(&env);
+
+        let group_id = client.create_group(
+            &alice,
+            &String::from_str(&env, "Validation"),
+            &usdc,
+            &vec![&env, bob.clone()],
+        );
+
+        // Zero debt before any expenses
+        assert_eq!(
+            client.try_settle_direct(&bob, &group_id, &alice, &50),
+            Err(Ok(ContractError::ZeroDebt))
+        );
+
+        client.record_expense(
+            &alice,
+            &group_id,
+            &100,
+            &vec![&env, alice.clone(), bob.clone()],
+            &String::from_str(&env, "Lunch"),
+        );
+
+        // Overpayment rejected
+        assert_eq!(
+            client.try_settle_direct(&bob, &group_id, &alice, &60),
+            Err(Ok(ContractError::InvalidAmount))
+        );
+
+        // Self-settlement rejected
+        assert_eq!(
+            client.try_settle_direct(&bob, &group_id, &bob, &10),
+            Err(Ok(ContractError::InvalidInput))
+        );
+
+        // StellarDirect rejected in record_settlement_receipt
+        assert_eq!(
+            client.try_record_settlement_receipt(
+                &bob,
+                &group_id,
+                &bob,
+                &alice,
+                &50,
+                &SettlementSource::StellarDirect,
+                &String::from_str(&env, "ref-1"),
+            ),
+            Err(Ok(ContractError::InvalidInput))
+        );
+
+        // Empty external_ref rejected
+        assert_eq!(
+            client.try_record_settlement_receipt(
+                &bob,
+                &group_id,
+                &bob,
+                &alice,
+                &50,
+                &SettlementSource::CircleCctp,
+                &String::from_str(&env, ""),
+            ),
+            Err(Ok(ContractError::InvalidInput))
+        );
+
+        // Unauthorized third party rejected
+        assert_eq!(
+            client.try_record_settlement_receipt(
+                &stranger,
+                &group_id,
+                &bob,
+                &alice,
+                &50,
+                &SettlementSource::CircleCctp,
+                &String::from_str(&env, "cctp:ref-2"),
+            ),
+            Err(Ok(ContractError::NotAuthorized))
         );
     }
 }

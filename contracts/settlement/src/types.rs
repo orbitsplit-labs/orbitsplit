@@ -34,6 +34,15 @@ pub struct MemberBalance {
     pub net_balance: i128,
 }
 
+/// A deterministic settlement transfer suggested to net out group balances.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DebtTransfer {
+    pub debtor: Address,
+    pub creditor: Address,
+    pub amount: i128,
+}
+
 /// Payment rail used to settle a group debt.
 #[contracttype]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
