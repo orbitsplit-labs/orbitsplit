@@ -4,6 +4,7 @@
       "rpcUrl": "https://soroban-testnet.stellar.org",
       "horizonUrl": "https://horizon-testnet.stellar.org",
       "networkPassphrase": "Test SDF Network ; September 2015",
+      "settlementContractId": "CCCLG7THRAOQCYOQKMWPQEQS27AZEXVJZUNLDAKRJ3TUIRYDIXVQT7RT",
       "cctpDomain": 27,
       "tokenMessengerMinter": "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
       "messageTransmitter": "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",

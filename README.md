@@ -25,8 +25,8 @@ OrbitSplit lets distributed teams, DAOs, and travel groups split shared expenses
 ### Core Smart Contract
 - [x] Soroban workspace, domain types (`Group`, `Expense`, `SettlementReceipt`), and network registry (`config/networks.json`)
 - [x] Group creation, member management, and equal/custom expense splitting
-- [ ] Deterministic debt-netting queries and settlement execution (`StellarDirect`, `StellarSwap`, `CircleCctp`)
-- [ ] Testnet deployment & TypeScript client bindings
+- [x] Deterministic debt-netting queries and settlement execution (`StellarDirect`, `StellarSwap`, `CircleCctp`)
+- [x] Testnet deployment & TypeScript client bindings
 
 ### Web Application & Settlement Rails
 - [ ] Next.js frontend with Varial + MetaMask (Stellar & EVM) wallet support
@@ -49,4 +49,21 @@ OrbitSplit lets distributed teams, DAOs, and travel groups split shared expenses
 cd contracts
 cargo test
 stellar contract build
+```
+
+### Testnet Deployment & Verification
+
+- **Settlement Contract ID (Testnet):** `CCCLG7THRAOQCYOQKMWPQEQS27AZEXVJZUNLDAKRJ3TUIRYDIXVQT7RT`
+- **Deploy Transaction:** `ad0a676561d90a3e3dd9de1fadddbcc543e691b8477edb908251ef13a80e1e81`
+- **Verification Transactions:**
+  - `create_group`: `1728c74411671d9453a95e8cba3fca4986382c0fa4f6f7b2df44a92ce5971831`
+  - `record_expense`: `1f0679f4b1211c1c02f1232c413759e8b46e69beaf51120fa519bfc423faf801`
+  - `settle_direct`: `e31192edef81cb0cc2c32f22f2547264e15149ef57e57bdd07b1c543d0f7840f`
+
+```bash
+# Redeploy and regenerate TypeScript bindings into web/src/contracts/settlement
+./scripts/deploy-testnet.sh
+
+# Run live Testnet verification flow
+./scripts/verify-testnet.sh
 ```
