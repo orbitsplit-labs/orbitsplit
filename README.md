@@ -30,7 +30,7 @@ OrbitSplit lets distributed teams, DAOs, and travel groups split shared expenses
 
 ### Web Application & Settlement Rails
 - [x] Next.js frontend with Varial + MetaMask (Stellar & EVM) wallet support
-- [ ] Group, expense, and net-debt simplification UI
+- [x] Group, expense, and net-debt simplification UI
 - [ ] Stellar multi-asset swap settlement via Soroswap Aggregator (Curve, Sushi, Soroswap, SDEX)
 - [ ] EVM -> Stellar cross-chain settlement via Circle CCTP (Base Sepolia -> Stellar Domain 27)
 - [ ] End-to-end Testnet verification & live transaction hashes

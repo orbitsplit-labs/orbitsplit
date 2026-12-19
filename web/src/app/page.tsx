@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { useWallets } from "@/components/WalletProvider";
 import { ORBITSPLIT_CONFIG, shortenAddress } from "@/lib/config";
+import { fetchGroupCount } from "@/lib/settlement-client";
 
 export default function HomePage() {
   const {
@@ -22,6 +24,21 @@ export default function HomePage() {
     disconnectEvm,
     switchEvmToBaseSepolia,
   } = useWallets();
+  const [groupCount, setGroupCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchGroupCount()
+      .then((count) => {
+        if (!cancelled) setGroupCount(count);
+      })
+      .catch(() => {
+        if (!cancelled) setGroupCount(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="space-y-8">
@@ -55,7 +72,8 @@ export default function HomePage() {
           <div className="rounded-lg bg-slate-950/60 p-3">
             <span className="block text-slate-400">Stellar Network</span>
             <span className="mt-0.5 block font-medium text-white">
-              Testnet (CCTP Domain {ORBITSPLIT_CONFIG.stellarCctpDomain})
+              Testnet (CCTP Domain {ORBITSPLIT_CONFIG.stellarCctpDomain}) &middot;{" "}
+              {groupCount !== null ? `${groupCount} Groups` : "Live"}
             </span>
           </div>
           <div className="rounded-lg bg-slate-950/60 p-3">

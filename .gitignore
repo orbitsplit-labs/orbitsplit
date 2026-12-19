@@ -9,6 +9,8 @@ node_modules/
 dist/
 .turbo/
 out/
+web/next-env.d.ts
+*.tsbuildinfo
 
 # Environment & Secrets
 .env
