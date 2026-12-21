@@ -27,6 +27,9 @@ export interface TokenMeta {
   name: string;
   contractId: string;
   decimals: number;
+  assetType?: "native" | "credit_alphanum4" | "credit_alphanum12";
+  assetIssuer?: string;
+  isSettlementToken?: boolean;
 }
 
 export const TESTNET_TOKENS: readonly TokenMeta[] = [
@@ -35,14 +38,53 @@ export const TESTNET_TOKENS: readonly TokenMeta[] = [
     name: "Stellar Lumens (Native SAC)",
     contractId: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
     decimals: 7,
+    assetType: "native",
+    isSettlementToken: true,
   },
   {
     symbol: "USDC",
     name: "Circle USDC (Testnet SAC)",
     contractId: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
     decimals: 7,
+    assetType: "credit_alphanum4",
+    assetIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    isSettlementToken: true,
   },
 ];
+
+export const TESTNET_SWAP_ASSETS: readonly TokenMeta[] = [
+  ...TESTNET_TOKENS,
+  {
+    symbol: "EURC",
+    name: "Circle EURC (Testnet)",
+    contractId: "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+    decimals: 7,
+    assetType: "credit_alphanum4",
+    assetIssuer: "GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO",
+    isSettlementToken: false,
+  },
+];
+
+export const DEFAULT_SLIPPAGE_BPS = 50;
+export const SLIPPAGE_PRESETS_BPS = [25, 50, 100, 200] as const;
+
+export const PROTOCOL_LABELS: Record<string, string> = {
+  soroswap: "Soroswap",
+  curve: "Curve",
+  sushi: "Sushi",
+  aqua: "Aquarius",
+  comet: "Comet",
+  sdex: "Stellar SDEX",
+};
+
+/**
+ * Looks up a swap-supported asset by its Stellar contract ID.
+ */
+export function getSwapAssetByContractId(
+  contractId: string
+): TokenMeta | undefined {
+  return TESTNET_SWAP_ASSETS.find((t) => t.contractId === contractId);
+}
 
 /**
  * Truncates a Stellar (`G...` / `C...`) or EVM (`0x...`) address for compact UI display.
@@ -58,7 +100,7 @@ export function shortenAddress(addr: string, chars = 4): string {
  * Looks up metadata for a Stellar Asset Contract ID, falling back to a shortened symbol.
  */
 export function getTokenMeta(contractId: string): TokenMeta {
-  const known = TESTNET_TOKENS.find((t) => t.contractId === contractId);
+  const known = TESTNET_SWAP_ASSETS.find((t) => t.contractId === contractId);
   if (known) return known;
   return {
     symbol: shortenAddress(contractId, 4),
