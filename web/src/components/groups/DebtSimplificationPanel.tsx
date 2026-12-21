@@ -172,7 +172,7 @@ export function DebtSimplificationPanel({
                       {formatTokenAmount(t.amount, token.decimals)}{" "}
                       {token.symbol}
                     </span>
-                    {isDebtor ? (
+                    {isDebtor && (
                       <button
                         type="button"
                         disabled={busy}
@@ -186,14 +186,13 @@ export function DebtSimplificationPanel({
                         )}
                         Settle Direct
                       </button>
-                    ) : (
-                      <Link
-                        href="/settle"
-                        className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300"
-                      >
-                        Swap / CCTP
-                      </Link>
                     )}
+                    <Link
+                      href={`/settle?groupId=${group.id}&debtor=${encodeURIComponent(t.debtor)}&creditor=${encodeURIComponent(t.creditor)}&amount=${t.amount.toString()}`}
+                      className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-300"
+                    >
+                      Pay via Swap
+                    </Link>
                   </div>
                 </div>
               );
