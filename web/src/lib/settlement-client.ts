@@ -475,3 +475,40 @@ export async function settleDirect(
     Number(native)
   );
 }
+
+export async function isExternalRefUsed(externalRef: string): Promise<boolean> {
+  const res = await simulateRead("is_external_ref_used", [
+    nativeToScVal(externalRef, { type: "string" }),
+  ]);
+  return Boolean(res);
+}
+
+export async function recordSettlementReceipt(
+  params: {
+    caller: string;
+    groupId: number;
+    debtor: string;
+    creditor: string;
+    amount: bigint;
+    source: "StellarSwap" | "CircleCctp";
+    externalRef: string;
+  },
+  signTx: (xdr: string) => Promise<string>
+): Promise<ContractWriteResult<number>> {
+  const args = [
+    new Address(params.caller).toScVal(),
+    nativeToScVal(BigInt(params.groupId), { type: "u64" }),
+    new Address(params.debtor).toScVal(),
+    new Address(params.creditor).toScVal(),
+    nativeToScVal(params.amount, { type: "i128" }),
+    xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(params.source)]),
+    nativeToScVal(params.externalRef, { type: "string" }),
+  ];
+  return invokeWrite(
+    params.caller,
+    signTx,
+    "record_settlement_receipt",
+    args,
+    (native) => Number(native)
+  );
+}
