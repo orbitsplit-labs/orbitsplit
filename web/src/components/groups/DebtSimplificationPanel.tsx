@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useWallets } from "@/components/WalletProvider";
 import {
+  ORBITSPLIT_CONFIG,
   formatTokenAmount,
   getTokenMeta,
   shortenAddress,
@@ -193,6 +194,15 @@ export function DebtSimplificationPanel({
                     >
                       Pay via Swap
                     </Link>
+                    {group.settlementToken ===
+                      ORBITSPLIT_CONFIG.stellarUsdcContractId && (
+                      <Link
+                        href={`/settle?rail=cctp&groupId=${group.id}&debtor=${encodeURIComponent(t.debtor)}&creditor=${encodeURIComponent(t.creditor)}&amount=${t.amount.toString()}`}
+                        className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-indigo-500/40 hover:text-indigo-300"
+                      >
+                        Pay via CCTP
+                      </Link>
+                    )}
                   </div>
                 </div>
               );

@@ -1,14 +1,27 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Coins, Globe, Loader2, Repeat } from "lucide-react";
+import { CircleCctpSettler } from "@/components/settle/CircleCctpSettler";
 import { StellarSwapSettler } from "@/components/settle/StellarSwapSettler";
-import { ORBITSPLIT_CONFIG } from "@/lib/config";
 
 type SettleRail = "stellar-swap" | "circle-cctp";
 
-export default function SettlePage() {
-  const [rail, setRail] = useState<SettleRail>("stellar-swap");
+function SettleContent() {
+  const searchParams = useSearchParams();
+  const qpRail = searchParams.get("rail");
+  const [rail, setRail] = useState<SettleRail>(
+    qpRail === "cctp" ? "circle-cctp" : "stellar-swap"
+  );
+
+  useEffect(() => {
+    if (qpRail === "cctp") {
+      setRail("circle-cctp");
+    } else if (qpRail === "swap") {
+      setRail("stellar-swap");
+    }
+  }, [qpRail]);
 
   return (
     <div className="space-y-6">
@@ -56,32 +69,25 @@ export default function SettlePage() {
       </div>
 
       {rail === "stellar-swap" ? (
-        <Suspense
-          fallback={
-            <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-xs text-slate-400">
-              <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
-              Loading Stellar swap settler...
-            </div>
-          }
-        >
-          <StellarSwapSettler />
-        </Suspense>
+        <StellarSwapSettler />
       ) : (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 space-y-3">
-          <h2 className="text-base font-semibold text-white">
-            Circle CCTP Cross-Chain Settlement (Domain{" "}
-            {ORBITSPLIT_CONFIG.stellarCctpDomain})
-          </h2>
-          <p className="text-sm text-slate-300">
-            Cross-chain Base Sepolia (Chain {ORBITSPLIT_CONFIG.evmChainId})
-            &rarr; Stellar USDC settlement via Circle CCTP{" "}
-            <code className="text-cyan-300">depositForBurn</code>, Iris
-            attestation polling, and Stellar{" "}
-            <code className="text-cyan-300">CctpForwarder</code> minting will
-            be wired here in the next milestone.
-          </p>
-        </div>
+        <CircleCctpSettler onSwitchToSwap={() => setRail("stellar-swap")} />
       )}
     </div>
+  );
+}
+
+export default function SettlePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-xs text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+          Loading settlement rails...
+        </div>
+      }
+    >
+      <SettleContent />
+    </Suspense>
   );
 }
