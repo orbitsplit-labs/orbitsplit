@@ -32,7 +32,7 @@ OrbitSplit lets distributed teams, DAOs, and travel groups split shared expenses
 - [x] Next.js frontend with Varial + MetaMask (Stellar & EVM) wallet support
 - [x] Group, expense, and net-debt simplification UI
 - [x] Stellar multi-asset swap settlement via Soroswap Aggregator (Curve, Sushi, Soroswap, SDEX)
-- [ ] EVM -> Stellar cross-chain settlement via Circle CCTP (Base Sepolia -> Stellar Domain 27)
+- [x] EVM -> Stellar cross-chain settlement via Circle CCTP (Base Sepolia -> Stellar Domain 27)
 - [ ] End-to-end Testnet verification & live transaction hashes
 
 ## How to Run
@@ -67,6 +67,12 @@ stellar contract build
 # Run live Testnet verification flow
 ./scripts/verify-testnet.sh
 ```
+
+### Circle CCTP Contracts (Testnet)
+
+- **Base Sepolia `TokenMessengerV2` (Domain `6`):** `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA`
+- **Base Sepolia `USDC`:** `0x036CbD53842c5426634e7929541eC2318f3dCF7e`
+- **Stellar Testnet `CctpForwarder` (Domain `27`):** `CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ`
 
 ### Run the Web App
 
