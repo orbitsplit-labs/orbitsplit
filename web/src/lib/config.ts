@@ -12,11 +12,23 @@ export const ORBITSPLIT_CONFIG = {
     process.env.NEXT_PUBLIC_SETTLEMENT_CONTRACT_ID ??
     "CCCLG7THRAOQCYOQKMWPQEQS27AZEXVJZUNLDAKRJ3TUIRYDIXVQT7RT",
   stellarCctpDomain: 27,
+  stellarCctpForwarder:
+    "CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ",
+  stellarMessageTransmitter:
+    "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
+  stellarTokenMessengerMinter:
+    "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
+  stellarUsdcContractId:
+    "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   soroswapApiUrl:
     process.env.NEXT_PUBLIC_SOROSWAP_API_URL ?? "https://api.soroswap.finance",
   evmChainId: Number(process.env.NEXT_PUBLIC_EVM_CHAIN_ID ?? "84532"),
   evmChainIdHex: "0x14a34",
   evmRpcUrl: process.env.NEXT_PUBLIC_EVM_RPC_URL ?? "https://sepolia.base.org",
+  evmCctpDomain: 6,
+  evmUsdcAddress: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  evmTokenMessengerV2Address: "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+  evmExplorerUrl: "https://sepolia.basescan.org",
   circleIrisApiUrl:
     process.env.NEXT_PUBLIC_CIRCLE_IRIS_API_URL ??
     "https://iris-api-sandbox.circle.com",
@@ -160,4 +172,11 @@ export function parseTokenAmount(value: string, decimals = 7): bigint {
  */
 export function explorerTxUrl(txHash: string): string {
   return `https://stellar.expert/explorer/testnet/tx/${txHash}`;
+}
+
+/**
+ * Builds a BaseScan Sepolia transaction URL.
+ */
+export function evmExplorerTxUrl(txHash: string): string {
+  return `${ORBITSPLIT_CONFIG.evmExplorerUrl}/tx/${txHash}`;
 }
