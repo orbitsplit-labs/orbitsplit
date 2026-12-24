@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test src/lib/protocol.test.ts"
   },
   "dependencies": {
     "@stellar/freighter-api": "^6.0.2",
@@ -24,6 +25,7 @@
     "@types/react-dom": "^19.1.0",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.1.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.8.3"
   }
 }

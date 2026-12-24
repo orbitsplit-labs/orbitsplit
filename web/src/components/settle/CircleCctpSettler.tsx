@@ -50,7 +50,6 @@ import {
   pollCctpAttestation,
   relayMintAndForwardOnStellar,
   stellarContractToBytes32,
-  stellarStroopsToMicroUsdc,
 } from "@/lib/cctp-client";
 
 type CctpExecStep =
