@@ -6,7 +6,7 @@ Repository guide for OrbitSplit.
 
 - `contracts/settlement/` — Rust/Soroban smart contract for group creation, expense splitting, balance tracking, and settlement receipts.
 - `config/networks.json` — Verified Stellar (Testnet/Mainnet) and EVM/Circle CCTP network metadata and contract addresses.
-- `scripts/` — Stellar Testnet deployment (`deploy-testnet.sh`) and live verification scripts (`verify-testnet.sh`, `verify-swap-settlement.mjs`).
+- `scripts/` — Stellar Testnet deployment (`deploy-testnet.sh`) and live verification scripts (`verify-testnet.sh`, `verify-swap-settlement.mjs`, `verify-cctp-settlement.mjs`).
 - `docs/ROADMAP.md` — Feature phase roadmap.
 - `web/` — Next.js frontend workspace.
 
@@ -44,4 +44,5 @@ Run live Stellar Testnet verification scripts:
 ```bash
 ./scripts/verify-testnet.sh
 node scripts/verify-swap-settlement.mjs
+BASE_SEPOLIA_PRIVATE_KEY=0x... node scripts/verify-cctp-settlement.mjs
 ```

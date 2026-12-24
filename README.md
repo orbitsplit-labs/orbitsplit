@@ -2,6 +2,8 @@
 
 **Chain- & Stablecoin-Agnostic Group Settlement on Stellar**
 
+**Live Demo:** [https://orbitsplit-teal.vercel.app/](https://orbitsplit-teal.vercel.app/)
+
 OrbitSplit lets distributed teams, DAOs, and travel groups split shared expenses and settle balances in one clean target asset on Stellar—regardless of which chain or stablecoin each participant holds.
 
 ## Who It Is For
@@ -39,7 +41,9 @@ OrbitSplit lets distributed teams, DAOs, and travel groups split shared expenses
 
 ### Quick Start (One Command)
 
-No API keys or secrets are required to run the live Stellar Testnet demo:
+- **Live Hosted App:** [https://orbitsplit-teal.vercel.app/](https://orbitsplit-teal.vercel.app/)
+
+No API keys or secrets are required to run the live Stellar Testnet demo locally:
 
 ```bash
 cd web && npm install && npm run dev
@@ -97,6 +101,9 @@ npm run build
 
 # Run live Testnet multi-asset XLM -> USDC swap settlement verification
 node scripts/verify-swap-settlement.mjs
+
+# Run live Base Sepolia -> Stellar Domain 27 Circle CCTP verification (requires Base Sepolia USDC + gas)
+BASE_SEPOLIA_PRIVATE_KEY=0x... node scripts/verify-cctp-settlement.mjs
 ```
 
 ### Circle CCTP Contracts (Testnet)
