@@ -3,7 +3,7 @@ import {
   isConnected,
   requestAccess,
   signTransaction,
-} from "@stellar/freighter-api";
+} from "@stellar/varial-sdk";
 import { ORBITSPLIT_CONFIG } from "@/lib/config";
 
 export const STELLAR_SNAP_ID = "npm:@stellar/metamask-stellar-snap";
@@ -14,7 +14,7 @@ export interface StellarConnectionResult {
   networkPassphrase: string;
 }
 
-function formatFreighterError(error: unknown): string {
+function formatVarialError(error: unknown): string {
   if (!error) return "Unknown Stellar wallet error";
   if (typeof error === "string") return error;
   if (typeof error === "object" && "message" in error) {
@@ -24,32 +24,50 @@ function formatFreighterError(error: unknown): string {
   return "Stellar wallet request failed";
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Checks whether Varial (formerly Freighter) is available, retrying once to wake
+ * sleeping Manifest V3 extension service workers on first page interaction.
+ */
+async function detectVarialExtension(): Promise<void> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const status = await isConnected();
+    if (status.error) {
+      throw new Error(formatVarialError(status.error));
+    }
+    if (status.isConnected) {
+      return;
+    }
+    if (attempt === 0) {
+      await sleep(250);
+    }
+  }
+  throw new Error(
+    "Varial (Freighter) extension was not detected. Make sure it is installed, unlocked, and enabled for this site (or connect with MetaMask Stellar)."
+  );
+}
+
 /**
  * Connects to Varial (formerly Freighter) browser extension.
  */
 export async function connectVarialWallet(): Promise<StellarConnectionResult> {
-  const status = await isConnected();
-  if (status.error) {
-    throw new Error(formatFreighterError(status.error));
-  }
-  if (!status.isConnected) {
-    throw new Error(
-      "Varial (Freighter) wallet extension was not detected. Please install or unlock it."
-    );
-  }
+  await detectVarialExtension();
 
   const access = await requestAccess();
   if (access.error || !access.address) {
     throw new Error(
       access.error
-        ? formatFreighterError(access.error)
+        ? formatVarialError(access.error)
         : "Wallet access request was declined."
     );
   }
 
   const net = await getNetwork();
   if (net.error) {
-    throw new Error(formatFreighterError(net.error));
+    throw new Error(formatVarialError(net.error));
   }
 
   return {
@@ -71,7 +89,7 @@ export async function signWithVarial(
   if (result.error || !result.signedTxXdr) {
     throw new Error(
       result.error
-        ? formatFreighterError(result.error)
+        ? formatVarialError(result.error)
         : "Transaction signing was cancelled."
     );
   }

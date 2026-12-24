@@ -1,6 +1,13 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, Globe, Wallet, X } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ExternalLink,
+  Globe,
+  Wallet,
+  X,
+} from "lucide-react";
 import { useWallets } from "@/components/WalletProvider";
 import { ORBITSPLIT_CONFIG, shortenAddress } from "@/lib/config";
 
@@ -96,7 +103,9 @@ export function WalletModal() {
                   onClick={() => void connectVarial()}
                   className="flex items-center justify-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-2.5 text-sm font-medium text-indigo-200 transition hover:bg-indigo-500/20 disabled:opacity-50"
                 >
-                  Varial (Freighter)
+                  {stellar.connecting && stellar.kind === null
+                    ? "Connecting..."
+                    : "Varial (Freighter)"}
                 </button>
                 <button
                   type="button"
@@ -104,16 +113,31 @@ export function WalletModal() {
                   onClick={() => void connectMetaMaskStellarWallet()}
                   className="flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:opacity-50"
                 >
-                  MetaMask (Stellar)
+                  {stellar.connecting && stellar.kind === null
+                    ? "Connecting..."
+                    : "MetaMask (Stellar)"}
                 </button>
               </div>
             )}
 
             {stellar.error && (
-              <p className="mt-2.5 flex items-start gap-1.5 text-xs text-rose-400">
+              <div className="mt-2.5 flex items-start gap-1.5 text-xs text-rose-400">
                 <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{stellar.error}</span>
-              </p>
+                <div className="space-y-1">
+                  <p>{stellar.error}</p>
+                  {stellar.error.toLowerCase().includes("not detected") && (
+                    <a
+                      href="https://www.varialwallet.com/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-indigo-300 underline hover:text-indigo-200"
+                    >
+                      Install Varial Wallet
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
             )}
           </section>
 
@@ -178,7 +202,7 @@ export function WalletModal() {
                 onClick={() => void connectMetaMaskEvmWallet()}
                 className="w-full rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-2.5 text-sm font-medium text-cyan-200 transition hover:bg-cyan-500/20 disabled:opacity-50"
               >
-                Connect MetaMask (EVM)
+                {evm.connecting ? "Connecting..." : "Connect MetaMask (EVM)"}
               </button>
             )}
 

@@ -10,8 +10,8 @@
     "test": "tsx --test src/lib/protocol.test.ts"
   },
   "dependencies": {
-    "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "^16.0.1",
+    "@stellar/varial-sdk": "^7.0.0",
     "lucide-react": "^0.511.0",
     "next": "^15.3.0",
     "react": "^19.1.0",
